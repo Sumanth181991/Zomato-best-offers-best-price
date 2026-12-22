@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZOMATO</title>
+<meta name="claude:search" content="Search any food and compare Zomato UPI final payable across restaurants, lowest first, then add to a cart, then order and pay in the Zomato app.">
+<style>
+:root{--bg:#f6f5f3;--card:#fff;--ink:#1c1c1c;--mute:#6b6b6b;--line:#e5e3df;--red:#c8243a;--good:#1f6b2c;--goodbg:#e3f2df}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141414;--card:#202020;--ink:#f1f1f1;--mute:#a8a8a8;--line:#333;--red:#e0475c;--good:#a9e3a4;--goodbg:#1d3a20}}
+:root[data-theme="dark"]{--bg:#141414;--card:#202020;--ink:#f1f1f1;--mute:#a8a8a8;--line:#333;--red:#e0475c;--good:#a9e3a4;--goodbg:#1d3a20}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 2px}
+.s{font-size:13px;color:var(--mute)}
+.bar,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.bar,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:44px;height:44px;font-size:22px;color:var(--red);border-color:var(--red);padding:0}
+#q{font-size:22px;font-weight:700;min-width:28px;text-align:center}
+.card.best{background:var(--goodbg);border:2px solid var(--good)}
+#cart{border:2px solid var(--red);overflow-wrap:anywhere}
+pre{white-space:pre-wrap}
+button.pay{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mini button{width:36px;height:36px}
+#bar{position:sticky;bottom:8px;margin-top:12px}
+#bar button{width:100%;background:var(--red);border-color:var(--red);color:#fff;font-weight:600;padding:12px}
+#menu input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:10px}
+#menu h2{font-size:16px;margin:18px 0 0}
+input.qty{width:52px;text-align:center;font:inherit;font-weight:700;padding:6px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#q{font-size:20px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#overlay .card{max-width:420px;width:100%}
+#top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+#find{display:flex;gap:8px;flex:1;min-width:220px;max-width:300px;margin-left:auto}
+#term{flex:1;min-width:0;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tag{font-size:12px;font-weight:700;color:var(--good)}
+.name{font-weight:700}
+.price{font-size:22px;font-weight:700;text-align:right;white-space:nowrap}
+a.open{display:inline-block;background:var(--red);color:#fff;text-decoration:none;border-radius:10px;padding:8px 14px;font-weight:600}
+#msg:empty{display:none}
+button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+*{box-sizing:border-box}
+#cart{border:1px solid var(--line);border-top:4px solid var(--red);box-shadow:0 4px 16px rgba(0,0,0,.06)}
+#cart.empty{text-align:center;padding:26px 16px 28px}
+#cart.empty::before{content:"🛒";display:block;width:60px;height:60px;line-height:60px;margin:0 auto 10px;border-radius:50%;background:rgba(226,55,68,.12);font-size:28px}
+main>p.s{margin:14px 0 0;padding:12px 16px;border:1px dashed var(--line);border-radius:14px;text-align:center;font-size:12px}
+#statusrow{margin-top:10px;text-align:center}
+#statusrow:has(#status:empty){display:none}
+#top{display:block;position:relative;background:linear-gradient(135deg,#d04648,#bb3234);border-radius:24px;padding:30px 28px 28px;color:#fff;box-shadow:0 10px 26px rgba(187,50,52,.25)}
+#top .eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.82);padding-right:52px}
+#top h1{font-size:clamp(20px,6.6vw,30px);line-height:1.15;letter-spacing:-.02em;margin:18px 0 12px;white-space:nowrap}
+#top p{margin:0 0 26px;font-size:15px;line-height:1.5;color:rgba(255,255,255,.88);max-width:21em}
+#r{position:absolute;top:28px;right:24px;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff}
+#find{display:flex;gap:10px;width:100%;min-width:0;max-width:none;margin:0}
+#term{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:56px;border:0;border-radius:14px;color-scheme:light;color:#1c1c1c;text-overflow:ellipsis;padding:8px 10px 8px 42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239a9aa2' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-5-5'/%3E%3C/svg%3E") no-repeat 15px center}
+#go{width:100px;flex:none;height:56px;border:0;border-radius:14px;background:#1a181d;color:#fff;font-weight:700}
+@media (max-width:420px){#top{padding:26px 20px 22px}#r{top:22px;right:18px}#find{gap:8px}#go{width:84px;padding:0}#term{padding-left:38px;background-position:13px center}}
+#by{text-align:center;font-size:12px;letter-spacing:.06em;color:var(--mute);margin:0 0 10px}
+#by b{color:var(--ink)}
+#r{top:10px;right:12px}
+@media (max-width:420px){#r{top:10px;right:12px}}
+#loc .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#loc .lbl{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+#loc .chg{border:0;background:none;color:var(--red);font-weight:700;font-size:13px;padding:4px 0}
+#loc .opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:8px;padding:11px 12px;border-radius:12px}
+#loc .opt i{width:14px;height:14px;border-radius:50%;border:2px solid #bbb;flex:none}
+#loc .opt[aria-checked="true"]{border-color:var(--red);background:rgba(200,36,58,.06)}
+#loc .opt[aria-checked="true"] i{border:5px solid var(--red)}
+#loc .opt>span,#loc .sel{min-width:0;overflow-wrap:anywhere}
+#loc .sel{margin-top:8px}
+#loc .full{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+#loc .ph{font-size:13px;color:var(--mute);margin-top:10px}
+#cart .row>.s{flex:1;min-width:0}
+#cart .lp{font-weight:700;white-space:nowrap}
+#cart .coupon{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed var(--red);background:rgba(200,36,58,.07);font-size:13px}
+#cart a.open{display:block;width:100%;text-align:center;padding:13px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#term,#menu input,input.qty{font-size:16px}
+@media (min-width:900px){main{max-width:720px}}
+</style>
+</head>
+<body>
+<main>
+<div id="by">Designed by <b>Sumanth Ashwath</b></div>
+<div id="top"><div class="eyebrow">Zomato · UPI offers included</div><h1>Best Offers, Best Price</h1><p>Compare the real cart total after offers, not just the menu price.</p><span id="find"><input id="term" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search any food" aria-label="Search any food"><button id="go">Search</button></span><button id="r" aria-label="Refresh page" title="Refresh page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button></div>
+<section class="card" id="loc" aria-label="Delivery address"></section>
+<div id="statusrow" class="s"><span id="status" aria-live="polite">Connecting to Zomato…</span></div>
+<div class="s" id="note" hidden>The closest matching item is shown for each restaurant. Portions differ, so check the item name. Use View menu to pick another.</div>
+<div class="card" id="msg"></div>
+<section class="card" id="cart" aria-label="Your cart"></section>
+<div id="list"></div>
+<section id="menu" hidden></section>
+<p class="s">Prices are Zomato cart totals when checked. Offers can change. You order and pay in the Zomato app, so check the address and total there before paying.</p>
+<div id="bar" hidden></div>
+</main>
+<script>
+let ADDRESS=null,addresses=[],choosing=false,cartNote='',addrNote='Loading your saved addresses…';
+const MENUS={search:[]};
+let term='',searchRun=0;
+function shopById(res){return Object.values(MENUS).flat().find(x=>x.res===res)||(res&&cart.res===res?{res,name:cart.name}:null)}
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n).toFixed(2);
+const qtys={search:1};
+let dish='search',qty=1,run=0,mcp=null,chain=Promise.resolve();
+const seen={};
+
+function shortName(t){
+  const p=String(t).split(',').map(x=>x.trim()).filter(x=>x&&!/^(bengaluru|bangalore|banglore)\b/i.test(x)&&!/^\d{6}$/.test(x));
+  return p.slice(-2).join(', ')||String(t);
+}
+function addrText(a){
+  const box=el('span'),name=el('b',null,a.label||'Address');
+  box.append(name,' · '+shortName(a.location_name),el('span','full',a.location_name));
+  return box;
+}
+function drawAddress(){
+  const box=$('loc'),head=el('div','head');
+  head.append(el('div','lbl','📍 Delivering to'));
+  if(addresses.length>1){const b=button(choosing?'Close':'Change',null,()=>{choosing=!choosing;drawAddress()});b.className='chg';head.append(b)}
+  box.replaceChildren(head);
+  const now=addresses.find(a=>a.address_id===ADDRESS);
+  if(!now){box.append(el('div','s sel',addrNote));return}
+  if(choosing){
+    const list=el('div');list.setAttribute('role','radiogroup');
+    addresses.forEach(a=>{
+      const b=el('button','opt');b.setAttribute('role','radio');b.setAttribute('aria-checked',String(a.address_id===ADDRESS));
+      b.append(el('i'),addrText(a));b.onclick=()=>pickAddress(a.address_id);list.append(b);
+    });
+    box.append(list);
+  }else{const d=el('div','sel');d.append(addrText(now));box.append(d)}
+  box.append(el('div','ph','📞 Rider will call your Zomato number'));
+  if(cartNote)box.append(el('div','ph',cartNote));
+}
+function clearAll(){
+  run++;searchRun++;cartRun++;clearTimeout(cartTimer);
+  MENUS.search=[];cart={res:null,name:'',lines:[]};bill=null;cartErr='';pending=null;query='';
+  for(const k in menus)delete menus[k];
+  for(const k in seen)delete seen[k];
+  $('list').replaceChildren();$('msg').textContent='';$('status').textContent='';
+  showMenu(false);$('note').hidden=true;
+}
+function pickAddress(id){
+  choosing=false;
+  if(id===ADDRESS){drawAddress();return}
+  const hadCart=cart.lines.length>0,again=term;
+  ADDRESS=id;clearAll();drawAddress();
+  cartNote=hadCart?'Your cart was cleared because the address changed.':'';drawAddress();
+  if(again){$('term').value=again;search()}
+}
+async function loadAddresses(){
+  if(!mcp)return;
+  addrNote='Loading your saved addresses…';drawAddress();
+  try{
+    const r=await mcp.callTool('Zomato','get_saved_addresses_for_user',{},{cache:false});
+    let p=r&&r.payload;if(typeof p==='string')p=JSON.parse(p);
+    const found=p&&(p.addresses||p.result&&p.result.addresses||p.data&&p.data.addresses);
+    if(!found)throw new Error('Zomato returned no addresses');
+    addresses=found.map(a=>({address_id:String(a.address_id),label:a.label,location_name:a.location_name}));
+    addrNote='No saved address. Add one in the Zomato app, then tap refresh.';
+    if(!addresses.some(a=>a.address_id===ADDRESS)){
+      if(ADDRESS)clearAll();
+      ADDRESS=addresses.length?addresses[0].address_id:null;
+    }
+  }catch(e){
+    addresses=[];ADDRESS=null;
+    addrNote='Could not load your addresses. Allow or reconnect Zomato, then tap refresh.';
+  }
+  drawAddress();
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function cartOf(r){
+  let p=r&&r.payload;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+  const c=p&&(p.cart||(p.result&&p.result.cart));
+  if(!c||typeof c.final_amount!=='number')throw new Error('Zomato did not return a total');
+  return c;
+}
+function draw(rows){
+  const done=rows.every(r=>r.cart||r.err);
+  const order=done?[...rows].sort((a,b)=>(a.cart?a.cart.final_amount:1e9)-(b.cart?b.cart.final_amount:1e9)):rows;
+  $('list').replaceChildren(...order.map((r,i)=>{
+    const best=done&&i===0&&r.cart;
+    const card=el('div','card'+(best?' best':''));
+    if(best)card.append(el('div','tag','Lowest payable'));
+    const top=el('div','row'),left=el('div'),right=el('div');
+    left.append(el('div','name',r.shop.name),el('div','s',r.shop.dish+(r.shop.stars?' · '+r.shop.stars+' ★':'')+(r.shop.pieces?' · '+r.shop.pieces*qty+' pooris in total':'')));
+    right.append(el('div','price',r.cart?money(r.cart.final_amount):r.err?'—':'Checking…'));
+    top.append(left,right);card.append(top);
+    if(r.err)card.append(el('div','s',r.err));
+    if(r.cart){
+      const c=r.cart,bits=[qty+(qty>1?' items ':' item ')+money(c.item_total)];
+      if(c.promo_code)bits.push(c.promo_code+' −'+money(c.promo_discount_amount||0));
+      if(c.eta)bits.push(c.eta);
+      card.append(el('div','s',bits.join(' · ')));
+      if(String(c.shareable_link).startsWith('https://')){
+        const a=el('a','open','Open in Zomato');a.href=c.shareable_link;a.target='_blank';a.rel='noopener';
+        r.link=a;
+      }
+      const acts=el('div','acts'),add=el('button',null,'Add to cart');
+      add.onclick=()=>addToCart(r.shop);
+      acts.append(add,button('View menu',null,()=>openMenu(r.shop)));if(r.link){acts.append(r.link);r.link=null}
+      card.append(acts);
+    }
+    return card;
+  }));
+}
+async function load(force){
+  const id=++run,n=qty;
+  if(!mcp||!ADDRESS||!MENUS[dish].length)return;
+  $('msg').textContent='';
+  const rows=MENUS[dish].map(shop=>{const k=shop.res+':'+shop.v+':'+n,h=seen[k];return{shop,k,cart:!force&&h&&Date.now()-h.at<120000?h.cart:null}});
+  draw(rows);
+  bill=null;cartErr='';drawCart();
+  for(const row of rows){
+    if(id!==run)return;
+    if(row.cart)continue;
+    $('status').textContent='Checking '+row.shop.name+' for '+n+'…';
+    try{
+      const res=await mcp.callTool('Zomato','create_cart',{res_id:row.shop.res,address_id:ADDRESS,payment_type:'upi',items:[{variant_id:row.shop.v,quantity:n}]},{cache:false});
+      row.cart=cartOf(res);seen[row.k]={cart:row.cart,at:Date.now()};
+    }catch(e){
+      row.err='Could not get the price. '+(e&&e.message||'');
+      const code=e&&e.code;
+      if(['consent_required','not_granted','needs_reauth','server_not_connected','blocked_by_policy','approval_required','rate_limited'].includes(code)){
+        rows.forEach(x=>{if(!x.cart)x.err=x.err||'Not checked'});
+        $('msg').textContent=code==='rate_limited'?'Zomato is limiting requests. Wait a minute, then tap Refresh.':'Zomato is not available to this page ('+code+'). Allow or reconnect Zomato, then tap Refresh.';
+        break;
+      }
+    }
+    if(id===run)draw(rows);
+  }
+  if(id!==run)return;
+  draw(rows);
+  $('status').textContent=rows.some(r=>r.cart)?'Checked at '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+' for '+amount(n):'No prices yet';
+}
+function amount(n){return n+' × '+term}
+function queue(force){chain=chain.then(()=>load(force)).then(syncCart).catch(()=>{})}
+
+let cart={res:null,name:'',lines:[]},bill=null,cartErr='',pending=null,cartRun=0,cartTimer;
+try{localStorage.removeItem('cart')}catch(e){}
+function addToCart(shop){
+  const line={v:shop.v,label:shop.dish,price:shop.price,qty:qty,unit:''};
+  putLine(shop,line);
+}
+function putLine(shop,line){
+  if(cart.lines.length&&cart.res!==shop.res){pending={shop,line};drawCart();return}
+  cart.res=shop.res;cart.name=shop.name;
+  const i=cart.lines.findIndex(l=>l.v===line.v);
+  if(i<0)cart.lines.push(line);else cart.lines[i]=line;
+  changed();
+}
+function changed(){
+  pending=null;bill=null;cartErr='';cartRun++;
+  if(cartNote){cartNote='';drawAddress()}
+  if(!cart.lines.length)cart={res:null,name:'',lines:[]};
+  drawCart();
+  clearTimeout(cartTimer);
+  cartTimer=setTimeout(()=>{chain=chain.then(syncCart).catch(()=>{})},700);
+}
+let view=null,query='';
+const menus={};
+async function fetchMenu(shop){
+  const call=async(tool,args)=>{
+    const r=await mcp.callTool('Zomato',tool,{res_id:shop.res,address_id:ADDRESS,...args});
+    let p=r&&r.payload;if(typeof p==='string')p=JSON.parse(p);
+    return p&&(p.data||p.result&&p.result.data||p);
+  };
+  const listing=await call('get_menu_items_listing',{});
+  const cats=[...new Set((listing.item_mappings||[]).flatMap(m=>m.categories))];
+  if(!cats.length)throw new Error('Zomato returned no menu');
+  let items=[];
+  try{items=(await call('get_restaurant_menu_by_categories',{categories:cats})).menu_items||[]}
+  catch(e){for(const c of cats)items.push(...((await call('get_restaurant_menu_by_categories',{categories:[c]})).menu_items||[]))}
+  const seenIds=new Set();
+  return items.filter(i=>!seenIds.has(i.item_id)&&seenIds.add(i.item_id));
+}
+async function openMenu(shop){
+  view=shop;query='';showMenu(true);
+  const m=ensureMenu(shop);drawMenu(true);
+  await m.promise;
+  if(view===shop)drawMenu(true);
+}
+function showMenu(on){
+  $('menu').hidden=!on;
+  ['list'].forEach(id=>$(id).hidden=on);
+  $('status').parentNode.hidden=on;
+  $('note').hidden=on||dish!=='search';
+  if(!on)view=null;
+  drawCart();
+}
+function drawBar(){
+  const bar=$('bar'),n=cart.lines.reduce((a,l)=>a+l.qty,0);
+  bar.hidden=!n;
+  if(n)bar.replaceChildren(button('View cart · '+n+(n>1?' items':' item')+(bill?' · '+money(bill.final_amount):''),null,()=>$('cart').scrollIntoView({behavior:'smooth'})));
+}
+function drawMenu(fresh){
+  const box=$('menu'),shop=view,m=menus[shop.res]||{};
+  if(fresh||!box.querySelector('#items')){
+    const search=el('input');search.placeholder='Search in menu';search.setAttribute('aria-label','Search in menu');search.value=query;
+    search.oninput=()=>{query=search.value;drawItems()};
+    const head=el('div','card');head.append(el('div','name',shop.name),el('div','s',(shop.stars?shop.stars+' ★ · ':'')+'One cart holds items from one restaurant'));
+    const items=el('div');items.id='items';
+    box.replaceChildren(button('← All restaurants',null,()=>showMenu(false)),head,search,items);
+  }
+  drawItems();
+  function drawItems(){
+    const out=$('items');
+    if(m.loading){out.replaceChildren(el('div','card','Loading menu…'));return}
+    if(m.error){out.replaceChildren(el('div','card',m.error),button('Try again',null,()=>{delete menus[shop.res];openMenu(shop)}));return}
+    const groups={};
+    (m.items||[]).forEach(it=>{
+      if(!String(it.name).toLowerCase().includes(query.toLowerCase()))return;
+      const c=(it.categories||[]).find(x=>x!=='Recommended for you')||'Recommended';
+      (groups[c]=groups[c]||[]).push(it);
+    });
+    const nodes=[];
+    Object.entries(groups).forEach(([c,list])=>{
+      nodes.push(el('h2',null,c));
+      list.forEach(it=>{
+        optionsOf(it).forEach(o=>nodes.push(itemCard(shop,it,o)));
+      });
+    });
+    out.replaceChildren(...(nodes.length?nodes:[el('div','card','No items match.')]));
+  }
+}
+let deferred=false;
+function wireQty(input,current,commit){
+  input.onfocus=()=>input.select();
+  input.oninput=()=>{input.value=input.value.replace(/\D/g,'').slice(0,2)};
+  input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+  input.onchange=()=>{if(input.value===''){input.value=current();return}commit(Math.min(20,Number(input.value)))};
+  input.onblur=()=>{if(input.value==='')input.value=current();if(deferred){deferred=false;setTimeout(drawCart,200)}};
+}
+function lineControl(line,name){
+  const ctl=el('span','step mini'),input=el('input','qty');
+  input.type='text';input.inputMode='numeric';input.value=line.qty;input.setAttribute('aria-label','Quantity of '+name);
+  const set=v=>{
+    const i=cart.lines.indexOf(line);if(i<0)return;
+    if(v<1)cart.lines.splice(i,1);else line.qty=Math.min(20,v);
+    changed();
+  };
+  wireQty(input,()=>line.qty,v=>{if(v!==line.qty)set(v)});
+  ctl.append(button('−','Remove one '+name,()=>set(line.qty-1)),input,button('+','Add one '+name,()=>{if(line.qty<20)set(line.qty+1)}));
+  return ctl;
+}
+function optionsOf(it){
+  return it.variants&&it.variants.length
+    ?it.variants.map(v=>({v:v.variant_id,price:v.price,name:it.variants.length>1?it.name+' - '+Object.values(v.property_values||{}).join(', '):it.name,stock:v.in_stock!==false&&it.in_stock!==false}))
+    :[{v:it.variant_id,price:it.price,name:it.name,stock:it.in_stock!==false}];
+}
+function itemCard(shop,it,o){
+  const card=el('div','card row'),left=el('div'),right=el('div');
+  left.append(el('div','name',o.name),el('div',null,money(o.price)));
+  if(it.description)left.append(el('div','s',it.description));
+  const line=cart.res===shop.res&&cart.lines.find(l=>l.v===o.v);
+  if(!o.stock)right.append(el('span','s','Out of stock'));
+  else if(it.is_modifier_required)right.append(el('span','s','Choose in Zomato'));
+  else if(!line)right.append(button('ADD','Add '+o.name,()=>putLine(shop,{v:o.v,label:o.name,price:o.price,qty:1,unit:''})));
+  else right.append(lineControl(line,o.name));
+  card.append(left,right);return card;
+}
+function ensureMenu(shop){
+  let m=menus[shop.res];
+  if(!m){
+    m=menus[shop.res]={loading:true};
+    m.promise=fetchMenu(shop).then(items=>{m.items=items},e=>{m.error='Could not load the menu. '+(e&&e.message||'')}).then(()=>{m.loading=false;drawCart()});
+  }
+  return m;
+}
+function drawPrompt(){
+  const old=$('overlay');if(old)old.remove();
+  if(!pending)return;
+  const bg=el('div');bg.id='overlay';const card=el('div','card');card.setAttribute('role','dialog');card.setAttribute('aria-label','Replace cart');
+  const p=pending,now=shopById(cart.res);
+  card.append(el('div','name','Replace your cart?'),el('div','s','Your cart has items from '+cart.name+'. One cart can hold only one restaurant. Replace it with '+p.shop.name+'?'));
+  const a=el('div','acts');
+  a.append(button('Replace cart',null,()=>{cart={res:p.shop.res,name:p.shop.name,lines:[p.line]};changed()}),button('Keep current',null,()=>{pending=null;drawCart()}));
+  if(now)a.append(button('See '+cart.name+' menu',null,()=>{pending=null;drawCart();openMenu(now);window.scrollTo(0,0)}));
+  card.append(a);bg.append(card);document.body.append(bg);
+}
+function button(text,label,fn){const b=el('button',null,text);if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
+function drawCart(){
+  drawPrompt();drawBar();
+  const a=document.activeElement;
+  if(a&&a.matches('input.qty:not(#q)')){deferred=true;return}
+  if(view)drawMenu();
+  const box=$('cart');box.replaceChildren(el('div','name','Your cart'+(cart.name?' · '+cart.name:'')));
+  box.classList.toggle('empty',!cart.lines.length);
+  if(!cart.lines.length){box.append(el('div','s','Empty. Tap Add to cart on a restaurant.'));return}
+  cart.lines.forEach((l,i)=>{
+    const row=el('div','row');row.style.marginTop='10px';
+    row.append(el('div','s',l.label+(l.unit?' ('+l.unit+(l.qty>1?'s':'')+')':'')));
+    if(l.price!=null&&!isNaN(l.price))row.append(el('div','lp',money(l.price*l.qty)));
+    row.append(lineControl(l,l.label));
+    const rm=button('Remove',null,()=>{cart.lines.splice(i,1);changed()});
+    box.append(row,rm);
+  });
+  const shop=shopById(cart.res);
+  if(shop){const w=el('div','acts');w.append(button('+ Add more items from this restaurant',null,()=>{openMenu(shop);window.scrollTo(0,0)}));box.append(w)}
+  if(cartErr){box.append(el('div','s',cartErr),button('Try again',null,()=>changed()));return}
+  if(!bill){box.append(el('div','s','Updating the bill…'));return}
+  const top=el('div','row');top.style.marginTop='10px';
+  top.append(el('span',null,'To pay (UPI)'),el('div','price',money(bill.final_amount)));
+  box.append(top,el('div','s','Items '+money(bill.item_total)+(bill.promo_code?' · '+bill.promo_code+' −'+money(bill.promo_discount_amount||0):'')));
+  if(bill.promo_code)box.append(el('div','coupon','If Zomato shows a different amount than '+money(bill.final_amount)+', tap Apply on '+bill.promo_code+' there.'));
+  if(String(bill.shareable_link).startsWith('https://')){
+    const a=el('a','open','Open in Zomato');a.href=bill.shareable_link;a.target='_blank';a.rel='noopener';
+    const w=el('div','acts');w.append(a);box.append(w);
+  }
+  box.append(el('div','s','Order and pay in the Zomato app.'));
+}
+async function syncCart(){
+  if(!mcp||!ADDRESS||!cart.lines.length)return;
+  const id=cartRun;
+  try{
+    const res=await mcp.callTool('Zomato','create_cart',{res_id:cart.res,address_id:ADDRESS,payment_type:'upi',items:cart.lines.map(l=>({variant_id:l.v,quantity:l.qty}))},{cache:false});
+    if(id!==cartRun)return;
+    bill=cartOf(res);cartErr='';
+  }catch(e){
+    if(id!==cartRun)return;
+    bill=null;cartErr='Could not update the Zomato cart. '+(e&&e.message||'');
+  }
+  drawCart();
+}
+drawCart();drawAddress();
+function showDish(d){
+  dish=d;qty=qtys[dish];run++;
+  $('note').hidden=d!=='search';$('msg').textContent='';
+  $('list').replaceChildren();$('status').textContent='Updating…';drawCart();queue(false);
+}
+const plain=t=>String(t).toLowerCase().replace(/idly/g,'idli').replace(/puri/g,'poori').replace(/dose\b/g,'dosa').replace(/biriyani/g,'biryani');
+function matches(results,text){
+  const words=plain(text).split(/\s+/).filter(Boolean);
+  const found=results.filter(r=>r.serviceability_status!=='unserviceable').map(r=>{
+    const items=(r.items||[]).filter(i=>i.variant_id&&!(i.item_customizations||[]).length)
+      .map(i=>({i,score:words.filter(w=>plain(i.name).includes(w)).length}))
+      .sort((a,b)=>b.score-a.score||a.i.price-b.i.price);
+    return items[0]&&{score:items[0].score,shop:{name:r.name,res:r.res_id,v:items[0].i.variant_id,dish:items[0].i.name,price:items[0].i.price,stars:r.rating}};
+  }).filter(Boolean);
+  const best=Math.max(0,...found.map(f=>f.score));
+  return found.filter(f=>f.score===best).slice(0,6).map(f=>f.shop);
+}
+async function search(){
+  const text=$('term').value.trim().slice(0,60);
+  if(!text||!mcp)return;
+  if(!ADDRESS){$('msg').textContent=addrNote;return}
+  const id=++searchRun;
+  $('term').blur();if(view)showMenu(false);$('msg').textContent='';
+  const before=$('status').textContent;
+  const fail=m=>{$('status').textContent=before;$('msg').textContent=m};
+  $('status').textContent='Searching '+text+'…';
+  try{
+    const r=await mcp.callTool('Zomato','get_restaurants_for_keyword',{address_id:ADDRESS,keyword:text,page_size:10},{cache:false});
+    if(id!==searchRun)return;
+    let p=r&&r.payload;if(typeof p==='string')p=JSON.parse(p);
+    const results=p&&(p.results||p.data&&p.data.results||p.result&&p.result.results);
+    if(!results)throw new Error('Zomato returned no results');
+    const found=matches(results,text);
+    if(!found.length){fail('Nothing found for "'+text+'". Try another word.');return}
+    term=text;MENUS.search=found;qtys.search=1;
+    showDish('search');
+  }catch(e){
+    if(id!==searchRun)return;
+    fail('Search did not work. '+(e&&e.message||''));
+  }
+}
+$('go').onclick=()=>search();
+$('term').onkeydown=e=>{if(e.key==='Enter')search()};
+$('r').onclick=()=>{
+  term='';choosing=false;cartNote='';$('term').value='';
+  if(mcp){clearAll();loadAddresses()}
+};
+(async()=>{
+  mcp=window.claude&&window.claude.use?await window.claude.use('mcp'):null;
+  if(!mcp){addrNote='Not available here.';drawAddress();$('status').textContent='No live prices';$('msg').textContent='Open this page in Claude with your Zomato connector to see prices.';return}
+  $('status').textContent='';
+  loadAddresses();
+})();
+</script>
+</body>
+</html>
